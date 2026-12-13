@@ -4,30 +4,17 @@
 
 Aggregator crate for the [oxideav](https://github.com/OxideAV/oxideav) framework.
 
-## What it is
-
-`oxideav-meta` ships **no codec source code**. Its job is to depend on every oxideav sibling codec / container / filter / source / 3D-format crate the framework knows about, and expose two thin helpers that fold every enabled sibling's registrar into the consumer's [`oxideav_core::RuntimeContext`].
-
-The build script (`build.rs`) parses this crate's own `Cargo.toml` plus the active `CARGO_FEATURE_*` env vars and emits a `register_all(ctx)` function whose body is one explicit `<sibling>::__oxideav_entry(ctx)` call per enabled sibling. Each call is what the sibling's `oxideav_core::register!` macro expanded to at the sibling's call site — wrapper-fn dispatch, no `linkme` distributed slice, no `#[used]` ctor / init_array tricks, no `ensure_linked()` workaround. Explicit fn calls force the linker to keep every enabled rlib alive on every target Rust supports (wasm included).
-
-A parallel helper `populate_mesh3d_registry(reg)` (gated behind the `mesh3d` cargo feature) folds every enabled 3D-format sibling into an `oxideav_mesh3d::Mesh3DRegistry` — the 3D-format crates use a separate dispatch contract from the codec/container/filter/source path.
-
-## Use it when
-
-- You want **everything** the framework supports — bundle it into your tool / player / CLI / transcoder and have every codec available without listing each sibling by hand.
-- You don't care about binary size and can afford every sibling's compile cost.
-
-## Skip it when
-
-- You only need a specific subset (e.g. just MP4 + H.264 + AAC for a video player). Depend on the individual sibling crates directly and call each one's `register(&mut ctx)` yourself, or pick a slimmer feature set on this crate (see "Slimming the build" below).
-- You're targeting `no_std`. Both helpers take `&mut oxideav_core::RuntimeContext`, which requires `alloc`.
+The `register_all` helper installs the codecs, containers, filters and
+sources selected by Cargo features into a shared `RuntimeContext`.
+The build script generates explicit registrar calls, including on WASM.
+3D formats use [a separate registry](#3d-scenes--assets).
 
 ## Quick start
 
 ```toml
 [dependencies]
 oxideav-core = "0.1"
-oxideav-meta = "*"
+oxideav-meta = "0.0"
 ```
 
 ```ignore
@@ -35,35 +22,32 @@ use oxideav_core::RuntimeContext;
 
 let mut ctx = RuntimeContext::new();
 oxideav_meta::register_all(&mut ctx);
-// `ctx` now contains every codec / container / filter / source
-// enabled at build time (default-features = ["all"] pulls all of
-// them).
+// The context now contains the registrars enabled for this target.
 ```
 
 ## Slimming the build
 
-Default features pull every sibling. Disable defaults and pick a coherent subset using preset bundles, or list individual crates:
+Disable defaults to build just the presets or individual codecs you need.
 
 ```toml
 [dependencies]
-# Image codecs + image filter only.
-oxideav-meta = { version = "*", default-features = false, features = ["image"] }
-
+oxideav-core = "0.1"
 # Just MP4 + H.264 + AAC.
-oxideav-meta = { version = "*", default-features = false, features = ["mp4", "h264", "aac"] }
+oxideav-meta = { version = "0.0", default-features = false, features = ["mp4", "h264", "aac"] }
 ```
 
 Preset bundles:
 
 | Preset           | Pulls                                                                                  |
 | ---------------- | -------------------------------------------------------------------------------------- |
-| `all` (default)  | Every sibling — codec, container, filter, source, 3D, hardware accel.                  |
+| `all` (default)  | All presets, with hardware backends selected for the target.                  |
 | `pure-rust`      | `all` minus `hwaccel` — for builds that want zero FFI to OS HW-engine APIs.            |
-| `audio`          | Every audio codec + `audio-filter` + the containers that commonly carry audio.         |
-| `video`          | Every video codec + the containers that commonly carry video.                          |
-| `image`          | Every still / animated image codec + `image-filter`.                                   |
+| `audio`          | Bundled audio codecs + `audio-filter` + the containers that commonly carry audio.         |
+| `video`          | Bundled video codecs + the containers that commonly carry video.                          |
+| `image`          | Bundled still and animated codecs + `image-filter`.                                   |
+| `assets`         | Machine embroidery designs (`embroidery`). |
 | `subtitles`      | `ass`, `sub-image`, `subtitle`.                                                        |
-| `3d`             | `mesh3d` (typed Scene3D model) + the `stl` / `obj` / `gltf` / `usdz` / `fbx` formats.  |
+| `3d`             | `mesh3d`, its format readers and `render`.  |
 | `hwaccel`        | macOS `audiotoolbox` / `videotoolbox` + linux `vaapi` / `vdpau` / `nvidia` + `vulkan-video` (linux + windows). |
 | `source-drivers` | `source` (file://) + `http` + `generator` (synth URIs) + `bluray` + `dvd`.             |
 
@@ -71,9 +55,7 @@ Per-crate features are named after each crate's short name (`aac`, `h264`, `mp4`
 
 ### Container / codec siblings wired individually
 
-Every sibling is one feature; the table lists the ones whose wiring
-is worth a note (bundle membership, library-only status, or an entry
-point that deviates from the crate-root `__oxideav_entry` contract).
+Some features provide multiple backends or have a separate entry point.
 
 | Feature | Crate            | Registers                                                                   | Bundles           | Note                                                                                                   |
 | ------- | ---------------- | --------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
@@ -82,16 +64,27 @@ point that deviates from the crate-root `__oxideav_entry` contract).
 | `tta`   | `oxideav-tta`    | `tta` codec (decode + encode), `tta` demuxer, `.tta` extension, `TTA1` probe | `audio`           |                                                                                                        |
 | `svq`   | `oxideav-svq`    | `svq1` codec (decode + encode) + `svq3` decoder; FourCC tags `SVQ1` / `svqi` / `SVQ3` | `video` |                                                                                                        |
 
-Pending first release — these siblings exist in the workspace but have
-no live crates.io version, so meta cannot depend on them yet (consumer
-CI resolves from the registry, not the umbrella patch table). They get
-wired the round after their first release lands:
+### Codec availability
 
-| Crate              | Status                                                  |
-| ------------------ | ------------------------------------------------------- |
-| `oxideav-dts`      | only published version is yanked — no resolvable release |
-| `oxideav-indeo`    | unpublished                                             |
-| `oxideav-lagarith` | unpublished                                             |
+The default CLI built from this checkout uses the `all` preset.
+Use `oxideav info <id>` to check a particular binary. A standalone sibling
+may expose identifiers, parsers or other APIs without a registered codec.
+The following features have explicit registry tests.
+
+| Preset | Feature | Decoder IDs | Encoder IDs |
+| --- | --- | --- | --- |
+| `audio` | `cook` | `cook` | — |
+| `audio` | `dts` | `dts` | `dts` |
+| `audio` | `midi` | `midi` | — |
+| `audio` | `wavpack` | `wavpack` | `wavpack` |
+| `video` | `evc` | `evc` | `evc` |
+| `video` | `indeo` | `indeo3`, `indeo5` | — |
+| `video` | `lagarith` | `lagarith` | `lagarith` |
+| `video` | `vc2` | `vc2` | `vc2` |
+
+The aptX sibling supplies identifiers only. Indeo 2 and 4 also lack
+registered backends. Codec registration alone does not imply a container
+reader or writer for every file extension.
 
 Hardware-accel features are target-portable — enabling `vaapi` on macOS, or `videotoolbox` on linux, is a no-op (the underlying sibling dep only resolves on its supported target, so the feature degrades cleanly).
 
@@ -99,7 +92,7 @@ The standalone `vfw` feature (Windows-codec delegation bridge) is intentionally 
 
 ## 3D scenes & assets
 
-The `3d` preset enables `oxideav-mesh3d` (typed `Scene3D` / `Mesh` / `Material` / `Animation` model + `Mesh3DRegistry`) and the five format codec siblings (`oxideav-stl`, `oxideav-obj`, `oxideav-gltf`, `oxideav-usdz`, `oxideav-fbx`). They use a separate dispatch contract from the codec/container/filter/source path that [`register_all`] walks — call [`populate_mesh3d_registry`] to wire them into a registry:
+The `3d` preset enables `oxideav-mesh3d` (typed `Scene3D` / `Mesh` / `Material` / `Animation` model + `Mesh3DRegistry`) and the `stl`, `obj`, `gltf`, `usdz`, `fbx`, `ifc`, `vrml`, `x3d` and `step` readers. They use a separate dispatch contract from the codec/container/filter/source path that [`register_all`] walks — call [`populate_mesh3d_registry`] to wire them into a registry:
 
 ```ignore
 # #[cfg(feature = "mesh3d")] {
@@ -119,7 +112,7 @@ constants so tooling can enumerate exactly which siblings meta wired
 on the current target without having to peek inside `RuntimeContext`:
 
 ```ignore
-// Every sibling whose `__oxideav_entry` is called by `register_all`
+// Every sibling dispatched by `register_all`
 // on the current target — feature-filtered and target-gate-filtered.
 for (crate_name, short) in oxideav_meta::ENABLED_SIBLINGS {
     println!("meta wires {crate_name} (short = {short})");
@@ -248,8 +241,8 @@ The build script is `build.rs` plus the manifest walker in `build/manifest.rs`:
 
 1. Reads this crate's own `Cargo.toml` — **in whichever shape cargo hands it**. In the git tree every dependency is an inline `oxideav-png = { … }` line under `[dependencies]` / `[target.'cfg(...)'.dependencies]`; in the published `.crate` (what every crates.io consumer builds from) cargo has *normalized* the manifest into one table per dependency (`[dependencies.oxideav-png]`, `[target.'cfg(target_os = "macos")'.dependencies.oxideav-videotoolbox]`, double-quoted keys possible, comments gone). The walker understands both and produces the same list for either; it fails the build loud if it cannot even find `oxideav-core`, or if an `oxideav-*` dep sits under a target gate it does not know.
 2. Collects every `oxideav-*` dep from `[dependencies]` and the recognized target gates (macOS / linux / linux-or-windows, `TARGET_GATES`), minus `SKIP` (core + the 3D crates).
-3. For each dep, checks whether its corresponding `CARGO_FEATURE_*` env var is set (cargo sets these for every enabled feature). If yes, emits a `oxideav_<short>::__oxideav_entry(ctx)` call into the generated `register_all` — or the path from `ENTRY_PATH_OVERRIDES` for siblings that keep the macro-generated entry inside a submodule (`oxideav_mov::registry::__oxideav_entry`). Deps in `LIBRARY_ONLY` (`oxideav-riff`) get no call and land in `ENABLED_LIBRARY_ONLY_SIBLINGS` instead. When the dep was target-gated, the same `cfg(...)` body is emitted verbatim as a `#[cfg(...)]` attribute on the call so cross-target builds still produce working code.
-4. Same logic for the five 3D-format crates → calls into `populate_mesh3d_registry`.
+3. Emits a call for each enabled registrar, retaining any target gates. The usual entry is `oxideav_<short>::__oxideav_entry(ctx)`. `ENTRY_PATH_OVERRIDES` maps MOV to a submodule and EVC and MIDI to adapters for their `CodecRegistry` entry points. Library-only dependencies such as RIFF appear in `ENABLED_LIBRARY_ONLY_SIBLINGS`.
+4. Generates calls for the enabled 3D formats in `populate_mesh3d_registry`.
 5. Emits two static-slice introspection constants — [`ENABLED_SIBLINGS`] (current-target view, with target gates evaluated against `CARGO_CFG_TARGET_OS`) and [`ENABLED_SIBLINGS_ALL`] (cross-target superset). When `mesh3d` is on, also emits `ENABLED_MESH3D_FORMATS`.
 6. Writes the generated module to `$OUT_DIR/register_all.rs`; `src/lib.rs` pulls it in via `include!()`.
 
@@ -275,10 +268,9 @@ this from recurring:
   `cargo package --no-verify`, unpacks the `.crate` outside the checkout
   (so no `[patch.crates-io]` can apply), and builds + tests a small
   consumer (`tests/off_umbrella/consumer/`) against it with
-  `default-features = false, features = ["png", "farbfeld", "qoi"]`
-  resolved from crates.io. The consumer asserts `ENABLED_SIBLINGS` is
-  exactly those three and that a `RuntimeContext` after `register_all`
-  resolves the `png` decoder, container and demuxer. Run it locally with
+  eleven individually selected audio, video and image features from
+  crates.io. The consumer verifies the exact sibling list, category
+  membership, codec factories and PNG container. Run it locally with
   `tests/off_umbrella/run.sh /some/dir/outside/the/workspace`
   (`META_CRATE_FILE=…/oxideav-meta-X.Y.Z.crate` tests an existing
   archive, e.g. a published release).
@@ -290,14 +282,15 @@ substitute, and a TOML dependency is not wanted for a parser this small.
 ## Dependency version policy
 
 Siblings that meta reaches only through the `oxideav_core::register!`
-entry (every codec / container / filter / source crate) are required as
+entry are required as
 `version = "0"` — any 0.x. meta consumes no API from them, so a narrower
 line would only let a sibling's minor bump leave two copies of that
 crate in a consumer's dependency graph, with `register_all` installing
 the stale one. Dependencies meta calls a real function or type on keep a
 versioned requirement: `oxideav-core` (`RuntimeContext`), `oxideav-mesh3d`
 and the 3D format crates (`register(&mut Mesh3DRegistry)`),
-`oxideav-render` (`register_into`). The rule is restated above
+`oxideav-render` (`register_into`), `oxideav-evc` (`register`) and
+`oxideav-midi` (`register_codecs`). The rule is restated above
 `[dependencies]` in `Cargo.toml`; wiring a new crate means one
 `version = "0"` line unless `build.rs` or `src/` names one of its items.
 

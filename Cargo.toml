@@ -13,24 +13,11 @@ keywords = ["oxideav", "multimedia", "aggregator", "meta"]
 categories = ["multimedia"]
 build = "build.rs"
 
-# Every sibling codec/container/filter/source is an optional cargo
-# feature. Default-features = ["all"] pulls every sibling. Consumers
-# opt down to a subset:
-#
-#   oxideav-format-all = { version = "*", default-features = false, features = ["image"] }
-#
-# Per-crate features let you slim further:
-#
-#   oxideav-format-all = { version = "*", default-features = false, features = ["png", "jpeg", "webp"] }
-#
-# When a feature is OFF, the sibling rlib isn't compiled and its
-# linkme `oxideav_core::register!` entry doesn't reach the slice.
-# `build.rs` honours the same feature gating when emitting `FORCE_LINK`.
+# Each optional dependency has a corresponding registration feature.
+#   oxideav-meta = { version = "0.0", default-features = false, features = ["image"] }
 
 [dependencies]
-# oxideav-core is non-optional — the slice walker + register! macro live
-# here. Every sibling depends on it transitively, but listing it
-# explicitly makes the workspace patch redirect work cleanly.
+# RuntimeContext is available even with every optional feature disabled.
 oxideav-core = "0.1"
 
 # ── Version-requirement policy (user ruling 2026-10-06) ─────────────────
@@ -55,6 +42,8 @@ oxideav-ape = { version = "0", optional = true }
 oxideav-musepack = { version = "0", optional = true }
 oxideav-wma = { version = "0", optional = true }
 oxideav-celt = { version = "0", optional = true }
+oxideav-cook = { version = "0", optional = true }
+oxideav-dts = { version = "0", optional = true }
 oxideav-flac = { version = "0", optional = true }
 oxideav-g711 = { version = "0", optional = true }
 oxideav-g722 = { version = "0", optional = true }
@@ -63,6 +52,7 @@ oxideav-g728 = { version = "0", optional = true }
 oxideav-g729 = { version = "0", optional = true }
 oxideav-gsm = { version = "0", optional = true }
 oxideav-ilbc = { version = "0", optional = true }
+oxideav-midi = { version = "0.0", optional = true }
 oxideav-mp1 = { version = "0", optional = true }
 oxideav-mp2 = { version = "0", optional = true }
 oxideav-mp3 = { version = "0", optional = true }
@@ -71,12 +61,14 @@ oxideav-shorten = { version = "0", optional = true }
 oxideav-speex = { version = "0", optional = true }
 oxideav-tta = { version = "0", optional = true }
 oxideav-vorbis = { version = "0", optional = true }
+oxideav-wavpack = { version = "0", optional = true }
 
 # Video codecs.
 oxideav-amv = { version = "0", optional = true }
 oxideav-av1 = { version = "0", optional = true }
 oxideav-cinepak = { version = "0", optional = true }
 oxideav-dirac = { version = "0", optional = true }
+oxideav-evc = { version = "0.0", optional = true }
 oxideav-ffv1 = { version = "0", optional = true }
 oxideav-h261 = { version = "0", optional = true }
 oxideav-h263 = { version = "0", optional = true }
@@ -84,6 +76,8 @@ oxideav-h264 = { version = "0", optional = true }
 oxideav-h265 = { version = "0", optional = true }
 oxideav-h266 = { version = "0", optional = true }
 oxideav-huffyuv = { version = "0", optional = true }
+oxideav-indeo = { version = "0", optional = true }
+oxideav-lagarith = { version = "0", optional = true }
 oxideav-magicyuv = { version = "0", optional = true }
 oxideav-mjpeg = { version = "0", optional = true }
 oxideav-mpeg12video = { version = "0", optional = true }
@@ -93,6 +87,7 @@ oxideav-prores = { version = "0", optional = true }
 oxideav-svq = { version = "0", optional = true }
 oxideav-theora = { version = "0", optional = true }
 oxideav-utvideo = { version = "0", optional = true }
+oxideav-vc2 = { version = "0", optional = true }
 oxideav-vp6 = { version = "0", optional = true }
 oxideav-vp8 = { version = "0", optional = true }
 oxideav-vp9 = { version = "0", optional = true }
@@ -221,7 +216,7 @@ oxideav-nvidia = { version = "0", optional = true }
 oxideav-vulkan-video = { version = "0", optional = true }
 
 [features]
-# Default pulls everything (every codec / container / filter / source).
+# Default enables the presets below. VFW is an explicit opt-in.
 # Disable with `default-features = false` and pick a subset.
 default = ["all"]
 
@@ -229,7 +224,7 @@ default = ["all"]
 # Preset bundles — pull a coherent subset for a given media domain.
 # ---------------------------------------------------------------------
 
-# All sibling crates the framework knows about.
+# All preset bundles.
 all = ["audio", "video", "image", "assets", "subtitles", "3d", "hwaccel", "source-drivers"]
 
 # Every pure-Rust sibling — same as `all` minus the hardware-engine
@@ -240,20 +235,20 @@ pure-rust = ["audio", "video", "image", "assets", "subtitles", "3d", "source-dri
 
 # Audio: codecs + audio-filter + the containers commonly carrying audio.
 audio = [
-    "aac", "ac3", "ac4", "adpcm", "ape", "celt", "flac",
-    "g711", "g722", "g7231", "g728", "g729", "gsm", "ilbc",
-    "mp1", "mp2", "mp3", "musepack", "opus", "shorten", "speex", "tta", "vorbis", "wma",
+    "aac", "ac3", "ac4", "adpcm", "ape", "celt", "cook", "dts", "flac",
+    "g711", "g722", "g7231", "g728", "g729", "gsm", "ilbc", "midi",
+    "mp1", "mp2", "mp3", "musepack", "opus", "shorten", "speex", "tta", "vorbis", "wavpack", "wma",
     "audio-filter",
     "mkv", "mov", "mp4", "ogg", "iff", "amiga-mod", "riff", "s3m", "nsf", "basic",
 ]
 
 # Video: codecs + the containers commonly carrying video.
 video = [
-    "amv", "av1", "cinepak", "dirac", "ffv1",
+    "amv", "av1", "cinepak", "dirac", "evc", "ffv1",
     "h261", "h263", "h264", "h265", "h266",
-    "huffyuv", "magicyuv",
+    "huffyuv", "indeo", "lagarith", "magicyuv",
     "mjpeg", "mpeg12video", "mpeg4video", "msmpeg4",
-    "prores", "svq", "theora", "utvideo", "vp6", "vp8", "vp9",
+    "prores", "svq", "theora", "utvideo", "vc2", "vp6", "vp8", "vp9",
     "mkv", "mov", "mp4", "avi", "riff", "flv", "mpegts",
 ]
 
@@ -310,6 +305,8 @@ ape = ["dep:oxideav-ape"]
 musepack = ["dep:oxideav-musepack"]
 wma = ["dep:oxideav-wma"]
 celt = ["dep:oxideav-celt"]
+cook = ["dep:oxideav-cook"]
+dts = ["dep:oxideav-dts"]
 flac = ["dep:oxideav-flac"]
 g711 = ["dep:oxideav-g711"]
 g722 = ["dep:oxideav-g722"]
@@ -318,6 +315,7 @@ g728 = ["dep:oxideav-g728"]
 g729 = ["dep:oxideav-g729"]
 gsm = ["dep:oxideav-gsm"]
 ilbc = ["dep:oxideav-ilbc"]
+midi = ["dep:oxideav-midi"]
 mp1 = ["dep:oxideav-mp1"]
 mp2 = ["dep:oxideav-mp2"]
 mp3 = ["dep:oxideav-mp3"]
@@ -326,12 +324,14 @@ shorten = ["dep:oxideav-shorten"]
 speex = ["dep:oxideav-speex"]
 tta = ["dep:oxideav-tta"]
 vorbis = ["dep:oxideav-vorbis"]
+wavpack = ["dep:oxideav-wavpack"]
 
 # Video codecs.
 amv = ["dep:oxideav-amv"]
 av1 = ["dep:oxideav-av1"]
 cinepak = ["dep:oxideav-cinepak"]
 dirac = ["dep:oxideav-dirac"]
+evc = ["dep:oxideav-evc"]
 ffv1 = ["dep:oxideav-ffv1"]
 h261 = ["dep:oxideav-h261"]
 h263 = ["dep:oxideav-h263"]
@@ -339,6 +339,8 @@ h264 = ["dep:oxideav-h264"]
 h265 = ["dep:oxideav-h265"]
 h266 = ["dep:oxideav-h266"]
 huffyuv = ["dep:oxideav-huffyuv"]
+indeo = ["dep:oxideav-indeo"]
+lagarith = ["dep:oxideav-lagarith"]
 magicyuv = ["dep:oxideav-magicyuv"]
 mjpeg = ["dep:oxideav-mjpeg"]
 mpeg12video = ["dep:oxideav-mpeg12video"]
@@ -348,6 +350,7 @@ prores = ["dep:oxideav-prores"]
 svq = ["dep:oxideav-svq"]
 theora = ["dep:oxideav-theora"]
 utvideo = ["dep:oxideav-utvideo"]
+vc2 = ["dep:oxideav-vc2"]
 vp6 = ["dep:oxideav-vp6"]
 vp8 = ["dep:oxideav-vp8"]
 vp9 = ["dep:oxideav-vp9"]

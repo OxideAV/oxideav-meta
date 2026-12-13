@@ -11,9 +11,17 @@ use oxideav_meta_off_umbrella_proof::registered_context;
 fn enabled_siblings_lists_the_requested_features() {
     eprintln!("ENABLED_SIBLINGS = {:?}", oxideav_meta::ENABLED_SIBLINGS);
     let expected: &[(&str, &str)] = &[
+        ("oxideav-cook", "cook"),
+        ("oxideav-dts", "dts"),
+        ("oxideav-evc", "evc"),
         ("oxideav-farbfeld", "farbfeld"),
+        ("oxideav-indeo", "indeo"),
+        ("oxideav-lagarith", "lagarith"),
+        ("oxideav-midi", "midi"),
         ("oxideav-png", "png"),
         ("oxideav-qoi", "qoi"),
+        ("oxideav-vc2", "vc2"),
+        ("oxideav-wavpack", "wavpack"),
     ];
     assert_eq!(
         oxideav_meta::ENABLED_SIBLINGS,
@@ -23,18 +31,28 @@ fn enabled_siblings_lists_the_requested_features() {
     assert_eq!(oxideav_meta::ENABLED_SIBLINGS_ALL, expected);
     assert_eq!(
         oxideav_meta::ENABLED_SIBLINGS_BY_CATEGORY,
-        &[("image-codec", &["farbfeld", "png", "qoi"][..])]
+        &[
+            ("audio-codec", &["cook", "dts", "midi", "wavpack"][..]),
+            ("video-codec", &["evc", "indeo", "lagarith", "vc2"][..]),
+            ("image-codec", &["farbfeld", "png", "qoi"][..]),
+        ]
     );
 }
 
 #[test]
-fn register_all_resolves_png_outside_the_umbrella() {
+fn register_all_resolves_selected_codecs_outside_the_umbrella() {
     let ctx = registered_context();
-    for id in ["png", "farbfeld", "qoi"] {
+    for id in [
+        "png", "farbfeld", "qoi", "cook", "dts", "midi", "wavpack", "evc", "indeo3", "indeo5",
+        "lagarith", "vc2",
+    ] {
         assert!(
             ctx.codecs.has_decoder(&CodecId::new(id)),
             "register_all did not install the {id} decoder"
         );
+    }
+    for id in ["dts", "wavpack", "evc", "lagarith", "vc2"] {
+        assert!(ctx.codecs.has_encoder(&CodecId::new(id)), "{id} encoder");
     }
     assert_eq!(
         ctx.containers.container_for_extension("png"),

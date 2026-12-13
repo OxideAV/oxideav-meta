@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The audio preset includes Cook, DTS, MIDI and WavPack. The video
+  preset includes EVC, Indeo 3 and 5, Lagarith and VC-2. Each sibling
+  can also be enabled individually.
+
 ## [0.0.4](https://github.com/OxideAV/oxideav-meta/compare/v0.0.3...v0.0.4) - 2026-11-08
 
 ### Other

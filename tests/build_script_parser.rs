@@ -27,6 +27,9 @@ const LIVE_MANIFEST: &str = include_str!("../Cargo.toml");
 const MACOS: &str = "target_os = \"macos\"";
 const LINUX: &str = "target_os = \"linux\"";
 const LINUX_OR_WINDOWS: &str = "any(target_os = \"linux\", target_os = \"windows\")";
+const LINUX_OR_FULLRUST: &str = "any(target_os = \"linux\", target_os = \"fullrust\")";
+const LINUX_FULLRUST_OR_WINDOWS: &str =
+    "any(target_os = \"linux\", target_os = \"fullrust\", target_os = \"windows\")";
 
 fn deps(manifest: &str) -> Vec<(String, Option<String>)> {
     walk_manifest(manifest).deps
@@ -116,12 +119,15 @@ fn live_manifest_parses_every_sibling() {
             .deps
             .contains(&dep("oxideav-videotoolbox", Some(MACOS)))
     );
-    assert!(walked.deps.contains(&dep("oxideav-vaapi", Some(LINUX))));
     assert!(
         walked
             .deps
-            .contains(&dep("oxideav-vulkan-video", Some(LINUX_OR_WINDOWS)))
+            .contains(&dep("oxideav-vaapi", Some(LINUX_OR_FULLRUST)))
     );
+    assert!(walked.deps.contains(&dep(
+        "oxideav-vulkan-video",
+        Some(LINUX_FULLRUST_OR_WINDOWS)
+    )));
     for skip in SKIP {
         assert!(
             !walked.deps.iter().any(|(n, _)| n == skip),

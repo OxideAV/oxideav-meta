@@ -23,8 +23,8 @@
 //! cross-target build still produces working code):
 //!
 //! - `target_os = "macos"`           — VideoToolbox / AudioToolbox
-//! - `target_os = "linux"`            — VA-API / VDPAU / NVIDIA
-//! - `any(target_os = "linux", target_os = "windows")` — Vulkan Video
+//! - `any(target_os = "linux", target_os = "fullrust")` — VA-API / VDPAU / NVIDIA
+//! - `any(target_os = "linux", target_os = "fullrust", target_os = "windows")` — Vulkan Video
 //!
 //! Feature name = crate short name (with hyphens preserved), with one
 //! special case: `oxideav-mod` maps to feature `amiga-mod` (avoids

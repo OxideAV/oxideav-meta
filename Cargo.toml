@@ -198,21 +198,21 @@ oxideav-render = { version = "0.0", optional = true }
 oxideav-audiotoolbox = { version = "0", optional = true }
 oxideav-videotoolbox = { version = "0", optional = true }
 
-# Hardware-accelerated codec crates — Linux-only (the crates are
-# `#![cfg(target_os = "linux")]`). VA-API (Intel/AMD-leaning + the
-# nvidia-vaapi-driver shim), VDPAU (NVIDIA + Mesa), and the NVIDIA
-# NVDEC/NVENC bridge. Same target-no-op story: the feature is
-# harmless to enable on non-linux.
-[target.'cfg(target_os = "linux")'.dependencies]
+# Hardware-accelerated codec crates for Linux and static fullrust builds
+# (the crates are `#![cfg(any(target_os = "linux", target_os = "fullrust"))]`).
+# VA-API (Intel/AMD-leaning + the nvidia-vaapi-driver shim), VDPAU
+# (NVIDIA + Mesa), and the NVIDIA NVDEC/NVENC bridge. Same target-no-op
+# story: the feature is harmless to enable elsewhere.
+[target.'cfg(any(target_os = "linux", target_os = "fullrust"))'.dependencies]
 oxideav-vaapi = { version = "0", optional = true }
 oxideav-vdpau = { version = "0", optional = true }
 oxideav-nvidia = { version = "0", optional = true }
 
-# Vulkan Video — vendor- and OS-neutral. Builds on Linux + Windows
-# (the crate body is gated to `cfg(any(target_os = "linux",
-# target_os = "windows"))`). macOS would route through MoltenVK with
+# Vulkan Video — vendor- and OS-neutral. Builds on Linux, fullrust and
+# Windows (the crate body is gated to `cfg(any(target_os = "linux",
+# target_os = "fullrust", target_os = "windows"))`). macOS would route through MoltenVK with
 # a different loading story; out of scope for now.
-[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "fullrust", target_os = "windows"))'.dependencies]
 oxideav-vulkan-video = { version = "0", optional = true }
 
 [features]
@@ -456,3 +456,6 @@ step = ["dep:oxideav-step", "mesh3d"]
 # 3D renderer (Scene3D → packed RGBA8). Pulls `mesh3d` because the
 # render trait takes `&Scene3D` as input.
 render = ["dep:oxideav-render", "mesh3d"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("fullrust"))'] }

@@ -78,6 +78,15 @@ pub const TARGET_GATES: &[(&str, &str)] = &[
         "any(target_os=\"linux\",target_os=\"windows\")",
         "any(target_os = \"linux\", target_os = \"windows\")",
     ),
+    // Static fullrust builds share the Linux hardware backends.
+    (
+        "any(target_os=\"linux\",target_os=\"fullrust\")",
+        "any(target_os = \"linux\", target_os = \"fullrust\")",
+    ),
+    (
+        "any(target_os=\"linux\",target_os=\"fullrust\",target_os=\"windows\")",
+        "any(target_os = \"linux\", target_os = \"fullrust\", target_os = \"windows\")",
+    ),
 ];
 
 /// Everything the walker learned about the manifest's `oxideav-*`

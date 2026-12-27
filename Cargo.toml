@@ -126,6 +126,7 @@ oxideav-embroidery = { version = "0", optional = true }
 oxideav-avi = { version = "0", optional = true }
 oxideav-basic = { version = "0", optional = true }
 oxideav-flv = { version = "0", optional = true }
+oxideav-hls = { version = "0", optional = true }
 oxideav-iff = { version = "0", optional = true }
 oxideav-mkv = { version = "0", optional = true }
 oxideav-mod = { version = "0", optional = true }
@@ -239,7 +240,7 @@ audio = [
     "g711", "g722", "g7231", "g728", "g729", "gsm", "ilbc", "midi",
     "mp1", "mp2", "mp3", "musepack", "opus", "shorten", "speex", "tta", "vorbis", "wavpack", "wma",
     "audio-filter",
-    "mkv", "mov", "mp4", "ogg", "iff", "amiga-mod", "riff", "s3m", "nsf", "basic",
+    "mkv", "mov", "mp4", "ogg", "iff", "amiga-mod", "riff", "s3m", "nsf", "basic", "hls",
 ]
 
 # Video: codecs + the containers commonly carrying video.
@@ -249,7 +250,7 @@ video = [
     "huffyuv", "indeo", "lagarith", "magicyuv",
     "mjpeg", "mpeg12video", "mpeg4video", "msmpeg4",
     "prores", "svq", "theora", "utvideo", "vc2", "vp6", "vp8", "vp9",
-    "mkv", "mov", "mp4", "avi", "riff", "flv", "mpegts",
+    "mkv", "mov", "mp4", "avi", "riff", "flv", "mpegts", "hls",
 ]
 
 # Image: still + animated image codecs + image-filter.
@@ -389,6 +390,11 @@ avi = ["dep:oxideav-avi"]
 basic = ["dep:oxideav-basic"]
 flv = ["dep:oxideav-flv"]
 iff = ["dep:oxideav-iff"]
+# HTTP Live Streaming: the `hls` container (an `.m3u8` playlist read
+# segment by segment). It fetches what the playlist names through a
+# fetcher the application installs (`oxideav_hls::set_default_fetch`),
+# else through the bundled `file://` drivers.
+hls = ["dep:oxideav-hls"]
 mkv = ["dep:oxideav-mkv"]
 amiga-mod = ["dep:oxideav-mod"]
 mov = ["dep:oxideav-mov"]

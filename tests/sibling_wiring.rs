@@ -195,6 +195,28 @@ mod mov {
     }
 }
 
+// ─────────────────────────── hls ───────────────────────────
+
+#[cfg(feature = "hls")]
+mod hls {
+    use super::*;
+
+    #[test]
+    fn hls_registers_the_playlist_container() {
+        let all = ctx_all();
+        assert!(all.containers.demuxer_names().any(|n| n == "hls"));
+        assert_eq!(all.containers.container_for_extension("m3u8"), Some("hls"));
+        assert_eq!(oxideav_meta::category_of("hls"), Some("container"));
+    }
+
+    #[test]
+    fn hls_probe_claims_a_playlist_and_nothing_else_does() {
+        let all = ctx_all();
+        let playlist = b"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:4\n#EXTINF:4.0,\ns0.ts\n";
+        assert_eq!(probe_name(&all, playlist).as_deref(), Some("hls"));
+    }
+}
+
 // ─────────────────────────── tta ───────────────────────────
 
 #[cfg(feature = "tta")]

@@ -236,6 +236,7 @@ const CATEGORY_TABLE: &[(&str, &str)] = &[
     ("avi", "container"),
     ("basic", "container"),
     ("flv", "container"),
+    ("hls", "container"),
     ("iff", "container"),
     ("mkv", "container"),
     ("mod", "container"),

@@ -16,7 +16,7 @@ publish = false
 [workspace]
 
 [dependencies]
-oxideav-core = "0.1"
+oxideav-core = "0.3"
 oxideav-meta = { path = "@META_PATH@", default-features = false, features = [
     "cook", "dts", "midi", "wavpack",
     "evc", "indeo", "lagarith", "vc2",

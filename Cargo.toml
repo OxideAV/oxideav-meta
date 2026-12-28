@@ -18,7 +18,7 @@ build = "build.rs"
 
 [dependencies]
 # RuntimeContext is available even with every optional feature disabled.
-oxideav-core = "0.1"
+oxideav-core = "0.3"
 
 # ── Version-requirement policy (user ruling 2026-10-06) ─────────────────
 # Siblings that meta reaches ONLY through the `oxideav_core::register!`

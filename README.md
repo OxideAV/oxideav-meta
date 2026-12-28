@@ -13,7 +13,7 @@ The build script generates explicit registrar calls, including on WASM.
 
 ```toml
 [dependencies]
-oxideav-core = "0.1"
+oxideav-core = "0.3"
 oxideav-meta = "0.0"
 ```
 
@@ -31,7 +31,7 @@ Disable defaults to build just the presets or individual codecs you need.
 
 ```toml
 [dependencies]
-oxideav-core = "0.1"
+oxideav-core = "0.3"
 # Just MP4 + H.264 + AAC.
 oxideav-meta = { version = "0.0", default-features = false, features = ["mp4", "h264", "aac"] }
 ```

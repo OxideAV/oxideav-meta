@@ -6,7 +6,9 @@ Aggregator crate for the [oxideav](https://github.com/OxideAV/oxideav) framework
 
 The `register_all` helper installs the codecs, containers, filters and
 sources selected by Cargo features into a shared `RuntimeContext`.
-The build script generates explicit registrar calls, including on WASM.
+For CPU-only jobs, use `register_without_hwaccel` to skip hardware
+registrars and their driver probes. Both helpers respect the enabled
+features and target platform.
 3D formats use [a separate registry](#3d-scenes--assets).
 
 ## Quick start

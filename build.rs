@@ -364,9 +364,16 @@ fn main() {
     out.push_str("/// Invoke the registrars selected by this build's Cargo features and target.\n");
     out.push_str("/// See [`ENABLED_SIBLINGS`] for the list of registered crates.\n");
     out.push_str("pub fn register_all(ctx: &mut oxideav_core::RuntimeContext) {\n");
+    out.push_str("    register_selected(ctx, true);\n}\n\n");
+    out.push_str("/// Install the same registrars as [`register_all`] except those in the\n");
+    out.push_str("/// `hwaccel` category. Avoids loading hardware drivers for CPU-only\n");
+    out.push_str("/// jobs. Existing entries in the context are left in place.\n");
+    out.push_str("pub fn register_without_hwaccel(ctx: &mut oxideav_core::RuntimeContext) {\n");
+    out.push_str("    register_selected(ctx, false);\n}\n\n");
+    out.push_str("fn register_selected(ctx: &mut oxideav_core::RuntimeContext, hwaccel: bool) {\n");
     // Silence `unused_variables` when no register-emitting feature is
     // enabled (e.g. `--features 3d` builds where every dep is in SKIP).
-    out.push_str("    let _ = ctx;\n");
+    out.push_str("    let _ = hwaccel;\n    let _ = ctx;\n");
 
     // Evaluate target gates against the current cargo target so the
     // ENABLED_SIBLINGS slice below can omit entries whose target gate
@@ -396,7 +403,11 @@ fn main() {
         if let Some(g) = gate {
             out.push_str(&format!("    #[cfg({g})]\n"));
         }
-        out.push_str(&format!("    {entry}(ctx);\n"));
+        if category_of_known_short(short) == "hwaccel" {
+            out.push_str(&format!("    if hwaccel {{ {entry}(ctx); }}\n"));
+        } else {
+            out.push_str(&format!("    {entry}(ctx);\n"));
+        }
         enabled.push((full_name.clone(), short.to_string(), gate.clone()));
     }
 

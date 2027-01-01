@@ -390,3 +390,38 @@ fn mesh3d_registry_resolves_new_cad_and_web3d_extensions() {
         );
     }
 }
+
+#[test]
+fn software_registration_preserves_non_hardware_implementations_and_containers() {
+    let mut cpu = RuntimeContext::new();
+    oxideav_meta::register_without_hwaccel(&mut cpu);
+    assert!(
+        cpu.codecs
+            .all_implementations()
+            .all(|(_, i)| !i.caps.hardware_accelerated)
+    );
+
+    let mut full = RuntimeContext::new();
+    oxideav_meta::register_all(&mut full);
+    let software = |ctx: &RuntimeContext| {
+        let mut names: Vec<_> = ctx
+            .codecs
+            .all_implementations()
+            .filter(|(_, i)| !i.caps.hardware_accelerated)
+            .map(|(id, i)| (id.to_string(), i.caps.implementation.clone()))
+            .collect();
+        names.sort();
+        names
+    };
+    assert_eq!(software(&full), software(&cpu));
+    assert!(
+        cpu.containers
+            .demuxer_names()
+            .eq(full.containers.demuxer_names())
+    );
+    assert!(
+        cpu.containers
+            .muxer_names()
+            .eq(full.containers.muxer_names())
+    );
+}

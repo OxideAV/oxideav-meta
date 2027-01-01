@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.9](https://github.com/OxideAV/oxideav-meta/compare/v0.0.8...v0.0.9) - 2027-01-01
+
+### Added
+
+- register software backends without loading hardware drivers
+
 ## [0.0.8](https://github.com/OxideAV/oxideav-meta/compare/v0.0.7...v0.0.8) - 2026-12-28
 
 ### Other
